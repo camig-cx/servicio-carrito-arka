@@ -1,0 +1,161 @@
+package com.arka.carrito.infrastructure.adapters.output.external;
+
+import com.arka.carrito.domain.exceptions.ProductoNoDisponibleException;
+import com.arka.carrito.domain.ports.output.ProductoRepository;
+import com.arka.carrito.domain.valueobjects.ProductoId;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Primary;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClientException;
+
+import java.math.BigDecimal;
+import java.util.Optional;
+
+/**
+ * Adaptador para obtener información de productos desde el servicio externo de inventario
+ * vía HTTP REST.
+ */
+@Component
+@Primary
+@Slf4j
+public class ProductoRepositoryHttpAdapter implements ProductoRepository {
+
+    private final RestTemplate restTemplate;
+    private final String inventarioServiceUrl;
+    private final boolean fallbackEnabled;
+
+    public ProductoRepositoryHttpAdapter(
+            @Value("${arka.services.inventario.url:http://localhost:8080}") String inventarioServiceUrl,
+            @Value("${arka.services.inventario.timeout:5000}") int timeoutMs,
+            @Value("${arka.services.inventario.fallback.enabled:true}") boolean fallbackEnabled) {
+        
+        // Configurar RestTemplate con timeouts
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(timeoutMs);
+        factory.setReadTimeout(timeoutMs);
+        
+        this.restTemplate = new RestTemplate(factory);
+        this.inventarioServiceUrl = inventarioServiceUrl;
+        this.fallbackEnabled = fallbackEnabled;
+    }
+
+    @Override
+    public Optional<BigDecimal> obtenerPrecioProducto(ProductoId productoId) {
+        return obtenerProducto(productoId)
+                .map(ProductoInfo::getPrecio);
+    }
+
+    @Override
+    public boolean existeProducto(ProductoId productoId) {
+        return obtenerProducto(productoId).isPresent();
+    }
+
+    @Override
+    public Optional<ProductoInfo> obtenerProducto(ProductoId productoId) {
+        try {
+            String url = inventarioServiceUrl + "/api/v1/productos/" + productoId.value();
+            log.debug("Consultando información del producto en: {}", url);
+            
+            ProductoResponse response = restTemplate.getForObject(url, ProductoResponse.class);
+            
+            if (response != null) {
+                // Validar que el producto esté activo
+                if (!response.isActivo()) {
+                    throw new ProductoNoDisponibleException(
+                        productoId.value(), 
+                        "Producto inactivo"
+                    );
+                }
+                
+                ProductoInfo info = new ProductoInfo(
+                    productoId,
+                    response.getNombre(),
+                    response.getPrecio(),
+                    response.isActivo()
+                );
+                
+                log.debug("Información obtenida para producto {}: {} - ${}", 
+                         productoId.value(), response.getNombre(), response.getPrecio());
+                return Optional.of(info);
+            }
+            
+            log.warn("Producto no encontrado en servicio de inventario: {}", productoId.value());
+            return Optional.empty();
+            
+        } catch (RestClientException e) {
+            log.error("Error consultando servicio de inventario para producto {}: {}", 
+                     productoId.value(), e.getMessage());
+            
+            if (fallbackEnabled) {
+                return usarFallback(productoId);
+            } else {
+                throw new ProductoNoDisponibleException(
+                    productoId.value(), 
+                    "Servicio de inventario no disponible"
+                );
+            }
+        }
+    }
+
+    /**
+     * Fallback cuando el servicio de inventario no está disponible
+     */
+    private Optional<ProductoInfo> usarFallback(ProductoId productoId) {
+        log.warn("Usando fallback para producto: {}", productoId.value());
+        
+        // En un entorno de producción, esto podría consultar un cache o base de datos local
+        ProductoInfo defaultInfo = new ProductoInfo(
+            productoId,
+            "Producto " + productoId.value(),
+            new BigDecimal("99.99"), // Precio por defecto
+            true
+        );
+        
+        return Optional.of(defaultInfo);
+    }
+
+    /**
+     * DTO para la respuesta del servicio de inventario
+     */
+    private static class ProductoResponse {
+        private Long id;
+        private String nombre;
+        private String descripcion;
+        private BigDecimal precio;
+        private Integer stock;
+        private boolean activo;
+        private String categoriaNombre;
+        private String marcaNombre;
+
+        // Constructors
+        public ProductoResponse() {}
+
+        // Getters y Setters
+        public Long getId() { return id; }
+        public void setId(Long id) { this.id = id; }
+        
+        public String getNombre() { return nombre; }
+        public void setNombre(String nombre) { this.nombre = nombre; }
+        
+        public String getDescripcion() { return descripcion; }
+        public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
+        
+        public BigDecimal getPrecio() { return precio; }
+        public void setPrecio(BigDecimal precio) { this.precio = precio; }
+        
+        public Integer getStock() { return stock; }
+        public void setStock(Integer stock) { this.stock = stock; }
+        
+        public boolean isActivo() { return activo; }
+        public void setActivo(boolean activo) { this.activo = activo; }
+        
+        public String getCategoriaNombre() { return categoriaNombre; }
+        public void setCategoriaNombre(String categoriaNombre) { this.categoriaNombre = categoriaNombre; }
+        
+        public String getMarcaNombre() { return marcaNombre; }
+        public void setMarcaNombre(String marcaNombre) { this.marcaNombre = marcaNombre; }
+    }
+}

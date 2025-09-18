@@ -6,7 +6,6 @@ import com.arka.carrito.domain.valueobjects.CarritoId;
 import com.arka.carrito.domain.valueobjects.ClienteId;
 import com.arka.carrito.domain.valueobjects.EstadoCarrito;
 import com.arka.carrito.infrastructure.adapters.output.persistence.entities.CarritoData;
-import com.arka.carrito.infrastructure.adapters.output.persistence.entities.CarritoItemData;
 import com.arka.carrito.infrastructure.adapters.output.persistence.mappers.CarritoMapper;
 import com.arka.carrito.infrastructure.adapters.output.persistence.repositories.CarritoJpaRepository;
 import lombok.RequiredArgsConstructor;
@@ -14,8 +13,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -28,9 +25,6 @@ public class CarritoRepositoryAdapter implements CarritoRepository {
 
     private final CarritoJpaRepository jpaRepository;
     private final CarritoMapper carritoMapper;
-
-    @PersistenceContext
-    private EntityManager entityManager;
 
     @Override
     public Optional<Carrito> findByClienteIdAndEstado(ClienteId clienteId, EstadoCarrito estado) {
@@ -49,68 +43,17 @@ public class CarritoRepositoryAdapter implements CarritoRepository {
     public Carrito save(Carrito carrito) {
         log.debug("Guardando carrito: {}", carrito);
 
-        // Convertir dominio a data
         CarritoData carritoData = carritoMapper.toData(carrito);
-
         log.debug("CarritoData mapeado: id={}, items={}",
                 carritoData.getId(),
                 carritoData.getItems() != null ? carritoData.getItems().size() : 0);
 
-        // ⭐ CRÍTICO: Manejo específico para entidades detached
-        CarritoData managedCarritoData;
-
-        if (carritoData.getId() != null) {
-            // Carrito existente - usar merge para manejar entidades detached
-            log.debug("Carrito existente - usando merge para manejar detached entities");
-
-            // ⭐ CRÍTICO: Limpiar items existentes para evitar conflictos
-            Optional<CarritoData> existingCarrito = jpaRepository.findById(carritoData.getId());
-            if (existingCarrito.isPresent()) {
-                CarritoData existing = existingCarrito.get();
-                existing.getItems().clear();
-                entityManager.flush(); // Forzar eliminación de items antiguos
-
-                // Agregar items nuevos/actualizados
-                if (carritoData.getItems() != null) {
-                    for (CarritoItemData item : carritoData.getItems()) {
-                        item.setCarrito(existing); // ⭐ ESTABLECER RELACIÓN
-                        existing.getItems().add(item);
-                    }
-                }
-
-                // Actualizar campos del carrito
-                existing.setEstado(carritoData.getEstado());
-                existing.setFechaActualizacion(carritoData.getFechaActualizacion());
-
-                managedCarritoData = entityManager.merge(existing);
-            } else {
-                managedCarritoData = entityManager.merge(carritoData);
-            }
-        } else {
-            // Carrito nuevo - usar persist
-            log.debug("Carrito nuevo - usando persist");
-
-            // Asegurar relaciones bidireccionales
-            if (carritoData.getItems() != null) {
-                for (CarritoItemData item : carritoData.getItems()) {
-                    item.setCarrito(carritoData);
-                }
-            }
-
-            entityManager.persist(carritoData);
-            managedCarritoData = carritoData;
-        }
-
-        // ⭐ CRÍTICO: Forzar flush para asegurar persistencia inmediata
-        entityManager.flush();
-
+        CarritoData savedCarritoData = jpaRepository.save(carritoData);
         log.debug("CarritoData guardado: id={}, items_count={}",
-                managedCarritoData.getId(),
-                managedCarritoData.getItems() != null ? managedCarritoData.getItems().size() : 0);
+                savedCarritoData.getId(),
+                savedCarritoData.getItems() != null ? savedCarritoData.getItems().size() : 0);
 
-        // Convertir de vuelta a dominio
-        Carrito savedCarrito = carritoMapper.toDomain(managedCarritoData);
-
+        Carrito savedCarrito = carritoMapper.toDomain(savedCarritoData);
         log.debug("Carrito convertido a dominio: id={}, items_count={}",
                 savedCarrito.getId(),
                 savedCarrito.getItems() != null ? savedCarrito.getItems().size() : 0);
@@ -124,8 +67,13 @@ public class CarritoRepositoryAdapter implements CarritoRepository {
     }
 
     @Override
-    public List<Carrito> findByEstadoAndFechaActualizacionBefore(EstadoCarrito estado, LocalDateTime fechaLimite) {
-        return jpaRepository.findByEstadoAndFechaActualizacionBefore(estado, fechaLimite).stream()
+    public List<Carrito> findCarritosInactivosPorTiempo(EstadoCarrito estado, LocalDateTime fechaLimite) {
+        log.debug("Buscando carritos {} inactivos desde antes de: {}", estado, fechaLimite);
+        
+        List<CarritoData> carritosData = jpaRepository.findByEstadoAndFechaActualizacionBefore(estado, fechaLimite);
+        log.debug("Encontrados {} carritos inactivos en BD", carritosData.size());
+        
+        return carritosData.stream()
                 .map(carritoMapper::toDomain)
                 .collect(Collectors.toList());
     }

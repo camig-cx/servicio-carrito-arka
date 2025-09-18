@@ -7,6 +7,7 @@ import com.arka.carrito.infrastructure.adapters.output.persistence.entities.Carr
 import com.arka.carrito.infrastructure.adapters.output.persistence.entities.CarritoItemData;
 import org.mapstruct.*;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -14,7 +15,7 @@ import java.util.stream.Collectors;
 @Mapper(componentModel = "spring")
 public interface CarritoMapper {
 
-    // ⭐ CRÍTICO: Mapeo manual que usa el método addItem() de CarritoData
+    // ✅ CORRECCIÓN: Mapeo simplificado sin usar addItem()
     default CarritoData toData(Carrito carrito) {
         if (carrito == null) {
             return null;
@@ -29,18 +30,24 @@ public interface CarritoMapper {
         carritoData.setFechaCreacion(carrito.getFechaCreacion());
         carritoData.setFechaActualizacion(carrito.getFechaActualizacion());
 
-        // ⭐ CRÍTICO: Usar el método addItem() para establecer relación bidireccional
+        // ✅ CORRECCIÓN: Mapear items directamente sin usar addItem()
         if (carrito.getItems() != null && !carrito.getItems().isEmpty()) {
+            List<CarritoItemData> itemDataList = new ArrayList<>();
+            
             for (CarritoItem item : carrito.getItems()) {
                 CarritoItemData itemData = new CarritoItemData();
                 itemData.setId(item.getId() != null ? item.getId().value() : null);
                 itemData.setProductoId(item.getProductoId().value());
                 itemData.setCantidad(item.getCantidad());
                 itemData.setPrecioUnitario(item.getPrecioUnitario());
-
-                // ⭐ USAR EL MÉTODO HELPER PARA RELACIÓN BIDIRECCIONAL
-                carritoData.addItem(itemData);
+                
+                // ✅ ESTABLECER RELACIÓN BIDIRECCIONAL DIRECTAMENTE
+                itemData.setCarrito(carritoData);
+                itemDataList.add(itemData);
             }
+            
+            // ✅ ESTABLECER LISTA DIRECTAMENTE (no usar addItem)
+            carritoData.setItems(itemDataList);
         }
 
         return carritoData;

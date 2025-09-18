@@ -3,6 +3,7 @@ package com.arka.carrito.infrastructure.adapters.input.rest;
 import com.arka.carrito.application.dtos.requests.AgregarItemRequestDTO;
 import com.arka.carrito.application.dtos.requests.ActualizarCantidadItemRequestDTO;
 import com.arka.carrito.application.dtos.responses.CarritoResponseDTO;
+import com.arka.carrito.application.dtos.responses.CarritoResponseConStockDTO;
 import com.arka.carrito.domain.ports.input.GestionarCarritoInputPort;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -18,8 +19,8 @@ public class CarritoController {
     private final GestionarCarritoInputPort gestionarCarritoInputPort;
 
     @PostMapping("/agregar")
-    public ResponseEntity<CarritoResponseDTO> agregarItem(@Valid @RequestBody AgregarItemRequestDTO request) {
-        CarritoResponseDTO response = gestionarCarritoInputPort.agregarItem(request);
+    public ResponseEntity<CarritoResponseConStockDTO> agregarItem(@Valid @RequestBody AgregarItemRequestDTO request) {
+        CarritoResponseConStockDTO response = gestionarCarritoInputPort.agregarItem(request);
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
@@ -35,19 +36,17 @@ public class CarritoController {
         return ResponseEntity.ok(response);
     }
 
-    // TODO: Implementar los siguientes endpoints cuando se completen los casos de uso correspondientes
-    /*
     @PutMapping("/{id}/items")
-    public ResponseEntity<CarritoResponseDTO> actualizarCantidadItem(
+    public ResponseEntity<CarritoResponseConStockDTO> actualizarCantidadItem(
             @PathVariable Long id,
             @Valid @RequestBody ActualizarCantidadItemRequestDTO request) {
-        CarritoResponseDTO response = gestionarCarritoInputPort.actualizarCantidadItem(id, request);
+        CarritoResponseConStockDTO response = gestionarCarritoInputPort.actualizarCantidadItem(id, request);
         return ResponseEntity.ok(response);
     }
 
     @DeleteMapping("/{id}/items/{itemId}")
-    public ResponseEntity<CarritoResponseDTO> eliminarItem(@PathVariable Long id, @PathVariable Long itemId) {
-        CarritoResponseDTO response = gestionarCarritoInputPort.eliminarItem(id, itemId);
+    public ResponseEntity<CarritoResponseConStockDTO> eliminarItem(@PathVariable Long id, @PathVariable Long itemId) {
+        CarritoResponseConStockDTO response = gestionarCarritoInputPort.eliminarItem(id, itemId);
         return ResponseEntity.ok(response);
     }
 
@@ -56,5 +55,4 @@ public class CarritoController {
         gestionarCarritoInputPort.eliminarCarrito(id);
         return ResponseEntity.noContent().build();
     }
-    */
 }

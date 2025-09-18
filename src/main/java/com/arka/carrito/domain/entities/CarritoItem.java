@@ -14,9 +14,9 @@ public class CarritoItem {
     // Constructor privado para forzar el uso del Factory Method
     private CarritoItem(CarritoItemId id, ProductoId productoId, Integer cantidad, BigDecimal precioUnitario) {
         this.id = id;
-        setProductoId(productoId);
+        setProductoIdInternal(productoId);
         setCantidad(cantidad);
-        setPrecioUnitario(precioUnitario);
+        setPrecioUnitarioInternal(precioUnitario);
     }
 
     // Factory Method para crear un nuevo item - ACEPTA ID NULO
@@ -59,22 +59,23 @@ public class CarritoItem {
         this.id = id;
     }
 
-    // Setters con validaciones
-    private void setProductoId(ProductoId productoId) {
-        if (productoId == null) {
-            throw new IllegalArgumentException("El ID del producto no puede ser nulo.");
-        }
-        this.productoId = productoId;
-    }
-
-    private void setCantidad(Integer cantidad) {
+    // Setter público para cantidad (necesario para gestión de stock)
+    public void setCantidad(Integer cantidad) {
         if (cantidad == null || cantidad <= 0) {
             throw new IllegalArgumentException("La cantidad debe ser un valor positivo.");
         }
         this.cantidad = cantidad;
     }
 
-    private void setPrecioUnitario(BigDecimal precioUnitario) {
+    // Setters privados con validaciones
+    private void setProductoIdInternal(ProductoId productoId) {
+        if (productoId == null) {
+            throw new IllegalArgumentException("El ID del producto no puede ser nulo.");
+        }
+        this.productoId = productoId;
+    }
+
+    private void setPrecioUnitarioInternal(BigDecimal precioUnitario) {
         if (precioUnitario == null || precioUnitario.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("El precio unitario debe ser un valor positivo.");
         }

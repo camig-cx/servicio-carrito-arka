@@ -1,0 +1,103 @@
+spring:
+  application:
+    name: servicio-carrito-arka
+  profiles:
+    active: dev  # Perfil por defecto
+    
+  # ===================================================================
+  # CONFIGURACIÓN DE BASE DE DATOS MYSQL - ARKA_CORE (BD REAL)
+  # ===================================================================
+  datasource:
+    url: jdbc:mysql://localhost:3306/arka_core?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&autoReconnect=true&useUnicode=true&characterEncoding=UTF-8
+    username: root
+    password: root1234
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      auto-commit: false
+      connection-timeout: 20000
+      maximum-pool-size: 10
+      minimum-idle: 5
+
+  # ===================================================================
+  # CONFIGURACIÓN JPA/HIBERNATE CRÍTICA PARA ENTIDADES DETACHED
+  # ===================================================================
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+          batch_size: 1
+        connection:
+          autocommit: false
+        enable_lazy_load_no_trans: false
+        order_inserts: true
+        order_updates: true
+        generate_statistics: false
+
+# ===================================================================
+# CONFIGURACIÓN HÍBRIDA DE PRODUCTOS - BD REAL + HTTP FALLBACK
+# ===================================================================
+# ESTRATEGIA: BD arka_core → HTTP inventario-service → Default fallback
+arka:
+  services:
+    inventario:
+      url: http://localhost:8080
+      timeout: 3000
+      http:
+        fallback:
+          enabled: true
+      default:
+        fallback:
+          enabled: true
+
+# ===================================================================
+# CONFIGURACIÓN DE CARRITOS ABANDONADOS
+# ===================================================================
+carrito:
+  abandono:
+    # Tiempo de inactividad antes de marcar como abandonado (en minutos)
+    minutos-inactividad: 30
+    
+    # Intervalo de ejecución del job automático (en milisegundos)
+    # 900000 ms = 15 minutos
+    intervalo-ejecucion-ms: 900000
+    
+    # Cron para limpieza diaria (por defecto: 2:00 AM todos los días)
+    cron-diario: "0 0 2 * * ?"
+    
+    # Habilitar o deshabilitar el procesamiento automático
+    habilitado: true
+
+# ===================================================================
+# CONFIGURACIÓN DEL SERVIDOR
+# ===================================================================
+server:
+  port: 8081
+
+# ===================================================================
+# LOGGING ESPECÍFICO PARA DEBUGGING BD REAL
+# ===================================================================
+logging:
+  level:
+    # Logging específico del carrito
+    com.arka.carrito: DEBUG
+    com.arka.carrito.infrastructure.adapters.output.persistence: DEBUG
+    com.arka.carrito.infrastructure.adapters.output.hybrid: DEBUG
+    com.arka.carrito.infrastructure.adapters.output.external: DEBUG
+    
+    # Logging de BD y transacciones
+    org.springframework.jdbc.core.JdbcTemplate: DEBUG
+    org.springframework.transaction: DEBUG
+    org.hibernate.SQL: DEBUG
+    
+    # Logging HTTP para fallback
+    org.springframework.web.client.RestTemplate: DEBUG
+    
+    # Logging general reducido
+    org.springframework.web: INFO
+    org.springframework.orm.jpa: INFO

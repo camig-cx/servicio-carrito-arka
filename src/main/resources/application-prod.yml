@@ -1,0 +1,41 @@
+# ===================================================================
+# PERFIL DE PRODUCCIÓN - CONFIGURACIONES OPTIMIZADAS
+# ===================================================================
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 20    # Pool más grande para producción
+      minimum-idle: 10         # Más conexiones idle
+      connection-timeout: 30000
+      leak-detection-threshold: 60000
+
+  jpa:
+    show-sql: false           # Sin SQL en logs de producción
+    properties:
+      hibernate:
+        format_sql: false     # Sin formato para optimizar performance
+
+# Configuraciones de servicios para producción
+arka:
+  services:
+    inventario:
+      url: http://inventario-service:8080  # URL interna del servicio
+      timeout: 2000                        # Timeout más agresivo
+      http:
+        fallback:
+          enabled: true                    # Fallback esencial en producción
+      default:
+        fallback:
+          enabled: false                   # No usar precio por defecto en prod
+
+# Logging optimizado para producción
+logging:
+  level:
+    com.arka.carrito: INFO
+    org.springframework.jdbc.core: WARN
+    org.hibernate.SQL: WARN
+    org.springframework.transaction: WARN
+    org.springframework.web.client.RestTemplate: WARN
+    root: WARN
+  pattern:
+    console: '%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n'

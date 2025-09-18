@@ -1,0 +1,13 @@
+# ===================================================================
+# CONFIGURACIÓN ESPECÍFICA PARA PRODUCTOS 
+# ===================================================================
+# Implementación a usar: 'http' para servicio REST, 'database' para consulta directa a BD
+arka.services.productos.implementation=http
+
+# Configuración para implementación HTTP
+arka.services.inventario.url=http://localhost:8080
+arka.services.inventario.timeout=5000
+arka.services.inventario.fallback.enabled=true
+
+# Configuración para implementación de base de datos
+# (Usa las mismas configuraciones de datasource)

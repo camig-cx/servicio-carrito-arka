@@ -1,0 +1,38 @@
+# ===================================================================
+# PERFIL DE DESARROLLO - CONFIGURACIONES ESPECÍFICAS
+# ===================================================================
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/arka_core?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&autoReconnect=true&useUnicode=true&characterEncoding=UTF-8
+    hikari:
+      maximum-pool-size: 5  # Pool más pequeño para desarrollo
+
+  jpa:
+    show-sql: true        # SQL visible en desarrollo
+    properties:
+      hibernate:
+        format_sql: true  # SQL formateado para debugging
+
+# Configuraciones de servicios para desarrollo
+arka:
+  services:
+    inventario:
+      url: http://localhost:8080  # Inventario-service local
+      timeout: 5000               # Timeout más largo para debugging
+      http:
+        fallback:
+          enabled: true           # Fallback habilitado para desarrollo
+      default:
+        fallback:
+          enabled: true           # Precio por defecto si todo falla
+
+# Logging detallado para desarrollo
+logging:
+  level:
+    com.arka.carrito: DEBUG
+    org.springframework.jdbc.core: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.springframework.transaction: DEBUG
+    org.springframework.web.client.RestTemplate: DEBUG
+  pattern:
+    console: '%d{yyyy-MM-dd HH:mm:ss} - %msg%n'

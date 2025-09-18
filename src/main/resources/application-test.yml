@@ -1,0 +1,40 @@
+# ===================================================================
+# PERFIL DE TESTING - BD EN MEMORIA Y MOCKS
+# ===================================================================
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: 
+    
+  jpa:
+    hibernate:
+      ddl-auto: create-drop  # Recrear BD para cada test
+    show-sql: false          # Sin ruido en tests
+    database-platform: org.hibernate.dialect.H2Dialect
+
+  h2:
+    console:
+      enabled: false         # Sin consola H2 en tests
+
+# Servicios mockeados para testing
+arka:
+  services:
+    inventario:
+      url: http://mock-inventario:8080
+      timeout: 1000          # Timeout muy corto para tests
+      http:
+        fallback:
+          enabled: false     # Sin fallback HTTP en tests
+      default:
+        fallback:
+          enabled: true      # Permitir fallback por defecto
+
+# Logging mínimo para tests
+logging:
+  level:
+    com.arka.carrito: INFO
+    org.springframework: WARN
+    org.hibernate: WARN
+    root: WARN

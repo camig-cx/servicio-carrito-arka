@@ -19,7 +19,6 @@ public class Carrito {
     private LocalDateTime fechaCreacion;
     private LocalDateTime fechaActualizacion;
 
-    // Constructor privado para forzar el uso del Factory Method
     private Carrito(CarritoId id, ClienteId clienteId, EstadoCarrito estado,
                     List<CarritoItem> items, LocalDateTime fechaCreacion,
                     LocalDateTime fechaActualizacion) {
@@ -31,36 +30,30 @@ public class Carrito {
         this.fechaActualizacion = fechaActualizacion != null ? fechaActualizacion : this.fechaCreacion;
     }
 
-    // Factory Method para crear un nuevo carrito
     public static Carrito crear(CarritoId id, ClienteId clienteId) {
         return new Carrito(id, clienteId, EstadoCarrito.ABIERTO, new ArrayList<>(),
                 LocalDateTime.now(), LocalDateTime.now());
     }
 
-    // Factory Method para recrear un carrito existente
     public static Carrito recrear(CarritoId id, ClienteId clienteId, EstadoCarrito estado,
                                   List<CarritoItem> items, LocalDateTime fechaCreacion,
                                   LocalDateTime fechaActualizacion) {
         return new Carrito(id, clienteId, estado, items, fechaCreacion, fechaActualizacion);
     }
 
-    // ⭐ CRÍTICO: Método corregido para agregar items
     public void agregarItem(CarritoItem item) {
         if (this.items == null) {
             this.items = new ArrayList<>();
         }
 
-        // Verificar si el item ya existe por producto
         Optional<CarritoItem> itemExistente = items.stream()
                 .filter(i -> i.getProductoId().equals(item.getProductoId()))
                 .findFirst();
 
         if (itemExistente.isPresent()) {
-            // Actualizar cantidad del item existente
             CarritoItem itemActual = itemExistente.get();
             itemActual.aumentarCantidad(item.getCantidad());
         } else {
-            // ⭐ CRÍTICO: Simplemente agregar - la relación bidireccional se maneja en el mapper
             items.add(item);
         }
 
@@ -79,11 +72,34 @@ public class Carrito {
         actualizarFecha();
     }
 
+    public void marcarComoAbandonado() {
+        this.estado = EstadoCarrito.ABANDONADO;
+        actualizarFecha();
+    }
+
+    public void reactivarCarrito() {
+        if (this.estado == EstadoCarrito.ABANDONADO) {
+            this.estado = EstadoCarrito.ABIERTO;
+            actualizarFecha();
+        }
+    }
+
+    public boolean esAbandonado() {
+        return this.estado == EstadoCarrito.ABANDONADO;
+    }
+
+    public boolean esAbierto() {
+        return this.estado == EstadoCarrito.ABIERTO;
+    }
+
+    public boolean esCerrado() {
+        return this.estado == EstadoCarrito.CERRADO;
+    }
+
     private void actualizarFecha() {
         this.fechaActualizacion = LocalDateTime.now();
     }
 
-    // Getters
     public CarritoId getId() {
         return id;
     }
@@ -108,12 +124,10 @@ public class Carrito {
         return fechaActualizacion;
     }
 
-    // Setter para ID (necesario después del save)
     public void setId(CarritoId id) {
         this.id = id;
     }
 
-    // Métodos para calcular totales
     public BigDecimal calcularTotal() {
         if (items == null || items.isEmpty()) {
             return BigDecimal.ZERO;
