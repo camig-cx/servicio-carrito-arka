@@ -2,6 +2,99 @@
 
 Frontend interactivo para probar el flujo completo del servicio de carrito Arka.
 
+## Inicio Rápido (con Docker)
+
+Si ya tienes los contenedores Docker corriendo (RabbitMQ, MySQL, inventario-service, servicio-carrito-arka, order-service, api-gateway), sigue estos pasos:
+
+### 1. Verificar que los servicios estén corriendo
+
+```bash
+docker ps
+```
+
+Deberías ver los siguientes servicios activos:
+- **rabbitmq** - Puerto 5672 (AMQP) y 15672 (UI)
+- **mysql** - Puerto 3307
+- **inventario-service** - Puerto 8080
+- **servicio-carrito-arka** - Puerto 8081 (este es el que usa el frontend)
+- **order-service** - Puerto 8084
+- **api-gateway** - Puerto 8083
+
+### 2. Verificar que el servicio de carrito esté funcionando
+
+```bash
+curl http://localhost:8081/api/v1/diagnostics
+```
+
+Si el servicio está funcionando correctamente, deberías recibir una respuesta con información del sistema.
+
+### 3. Iniciar el frontend
+
+El frontend es una aplicación HTML/CSS/JavaScript pura, sin necesidad de compilación ni instalación de dependencias.
+
+**Opción 1: Abrir directamente en el navegador**
+
+```bash
+# Desde la raíz del proyecto
+cd frontend
+
+# macOS
+open index.html
+
+# Linux
+xdg-open index.html
+
+# Windows (PowerShell)
+start index.html
+```
+
+**Opción 2: Usar un servidor HTTP simple (recomendado)**
+
+```bash
+# Desde el directorio frontend
+cd frontend
+
+# Con Python 3
+python3 -m http.server 8000
+
+# Con Node.js (si tienes http-server instalado)
+npx http-server -p 8000
+
+# Con PHP
+php -S localhost:8000
+```
+
+Luego abre tu navegador en: **http://localhost:8000**
+
+### 4. Comenzar a probar
+
+1. El frontend se abrirá en la **Vista Cliente** por defecto
+2. Puedes usar el **Cliente ID: 1** que viene por defecto
+3. Haz clic en **"Cargar Carrito"** para ver si hay un carrito existente
+4. Comienza a agregar productos al carrito
+
+### Nota sobre CORS
+
+Si encuentras errores de CORS en la consola del navegador (como `Access-Control-Allow-Origin`), significa que el servicio necesita tener habilitada la configuración CORS. Este proyecto ahora incluye la configuración CORS en `src/main/java/com/arka/carrito/infrastructure/config/CorsConfig.java`.
+
+Si los contenedores Docker fueron construidos antes de agregar la configuración CORS, necesitarás:
+
+1. **Reconstruir el servicio de carrito:**
+   ```bash
+   # Desde la raíz del proyecto servicio-carrito-arka
+   ./gradlew clean build
+
+   # O si usas Docker Compose desde el proyecto padre
+   cd ../arka-microservices-ecosystem
+   docker-compose build servicio-carrito-arka
+   docker-compose up -d servicio-carrito-arka
+   ```
+
+2. **Verificar que el servicio se reconstruyó correctamente:**
+   ```bash
+   docker logs arka-microservices-ecosystem-servicio-carrito-arka
+   ```
+
 ## Características
 
 ### Vista Cliente

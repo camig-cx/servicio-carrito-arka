@@ -1,8 +1,15 @@
 // API Configuration
 const API_CONFIG = {
+    // Servicio de Carrito (puerto 8081)
     BASE_URL: 'http://localhost:8081',
+
+    // Servicio de Inventario (puerto 8080)
+    // Nota: Actualmente solo tiene endpoint GET /api/v1/productos/{id}
+    // No existe endpoint para listar todos los productos
+    INVENTARIO_URL: 'http://localhost:8080',
+
     ENDPOINTS: {
-        // Cart endpoints
+        // Cart endpoints (servicio-carrito-arka)
         ADD_ITEM: '/api/v1/carritos/agregar',
         GET_CART: '/api/v1/carritos',
         GET_CART_BY_CLIENT: '/api/v1/carritos/cliente',
@@ -12,7 +19,10 @@ const API_CONFIG = {
 
         // Diagnostic endpoints (for getting products)
         DIAGNOSTICS: '/api/v1/diagnostics',
-        HEALTH_DB: '/api/v1/diagnostics/health/database'
+        HEALTH_DB: '/api/v1/diagnostics/health/database',
+
+        // Inventario endpoints (servicio-inventario)
+        GET_PRODUCT: '/api/v1/productos' // + /{id}
     },
     TIMEOUT: 5000
 };
