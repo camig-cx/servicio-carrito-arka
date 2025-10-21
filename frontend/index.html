@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arka - Sistema de Carrito</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <h1>🛒 Sistema de Carrito Arka</h1>
+            <div class="view-switcher">
+                <button id="btnViewClient" class="active">Vista Cliente</button>
+                <button id="btnViewOperator">Vista Operario</button>
+            </div>
+        </header>
+
+        <!-- CLIENT VIEW -->
+        <div id="clientView" class="view active">
+            <div class="layout">
+                <!-- Left Panel: Products -->
+                <div class="panel products-panel">
+                    <div class="panel-header">
+                        <h2>Productos Disponibles</h2>
+                        <div class="search-box">
+                            <input type="text" id="searchProduct" placeholder="Buscar productos...">
+                            <button id="btnSearch">🔍 Buscar</button>
+                        </div>
+                    </div>
+                    <div class="panel-content">
+                        <div id="productList" class="product-list">
+                            <!-- Products will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Panel: Shopping Cart -->
+                <div class="panel cart-panel">
+                    <div class="panel-header">
+                        <h2>Mi Carrito</h2>
+                        <div class="client-selector">
+                            <label>Cliente ID:</label>
+                            <input type="number" id="clientId" value="1" min="1">
+                            <button id="btnLoadCart">Cargar Carrito</button>
+                        </div>
+                    </div>
+                    <div class="panel-content">
+                        <div id="cartInfo" class="cart-info">
+                            <p class="empty-cart">Carrito vacío</p>
+                        </div>
+                        <div id="cartItems" class="cart-items">
+                            <!-- Cart items will be loaded here -->
+                        </div>
+                        <div class="cart-footer">
+                            <div class="cart-total">
+                                <strong>Total:</strong>
+                                <span id="cartTotal">$0.00</span>
+                            </div>
+                            <button id="btnCheckout" class="btn-checkout" disabled>Finalizar Pedido</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stock Messages -->
+            <div id="stockMessages" class="stock-messages"></div>
+        </div>
+
+        <!-- OPERATOR VIEW -->
+        <div id="operatorView" class="view">
+            <div class="operator-panel">
+                <div class="panel-header">
+                    <h2>Panel de Operaciones</h2>
+                    <div class="operator-controls">
+                        <button id="btnRefreshOrders">🔄 Actualizar</button>
+                        <select id="filterStatus">
+                            <option value="all">Todos los estados</option>
+                            <option value="ABIERTO">Abierto</option>
+                            <option value="CERRADO">Cerrado</option>
+                            <option value="ABANDONADO">Abandonado</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="panel-content">
+                    <div id="ordersList" class="orders-list">
+                        <!-- Orders will be loaded here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Detail Panel -->
+            <div id="orderDetailPanel" class="order-detail-panel hidden">
+                <div class="panel-header">
+                    <h2>Detalle de Carrito</h2>
+                    <button id="btnCloseDetail">✕</button>
+                </div>
+                <div class="panel-content" id="orderDetailContent">
+                    <!-- Order details will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Notifications -->
+        <div id="toastContainer" class="toast-container"></div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="config.js"></script>
+    <script src="client.js"></script>
+    <script src="operator.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
